@@ -1,14 +1,15 @@
 package champollion;
-
+import java.util.ArrayList;
+import java.util.List;
 /**
  * Un enseignant est caractérisé par les informations suivantes : son nom, son adresse email, et son service prévu,
  * et son emploi du temps.
  */
 public class Enseignant extends Personne {
-
-    // TODO : rajouter les autres méthodes présentes dans le diagramme UML
-
+    private List<ServicePrevu> servicePrevus = new ArrayList<>();
+    private List<Intervention> interventionsPlannifiees = new ArrayList<>();
     public Enseignant(String nom, String email) {
+
         super(nom, email);
     }
 
@@ -21,8 +22,11 @@ public class Enseignant extends Personne {
      *
      */
     public int heuresPrevues() {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        double t = 0;
+        for (ServicePrevu s : servicePrevus) {
+            t += s.getVolumeCM() * 1.5 + s.getVolumeTD() + s.getVolumeTP() * 0.75;
+        }
+        return (int) Math.round(t);
     }
 
     /**
@@ -31,12 +35,18 @@ public class Enseignant extends Personne {
      * de TP vaut 0,75h "équivalent TD"
      *
      * @param ue l'UE concernée
+     *
      * @return le nombre total d'heures "équivalent TD" prévues pour cet enseignant, arrondi à l'entier le plus proche
      *
      */
-    public int heuresPrevuesPourUE(UE ue) {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+    public int heuresPrevuesPourUE(UE ue){
+        double t = 0;
+        for (ServicePrevu s : servicePrevus) {
+            if (s.getUe()==ue) {
+                t += s.getVolumeCM() * 1.5 + s.getVolumeTD() + s.getVolumeTP() * 0.75;
+            }
+        }
+        return (int) Math.round(t);
     }
 
     /**
@@ -48,8 +58,42 @@ public class Enseignant extends Personne {
      * @param volumeTP le volume d'heures de TP
      */
     public void ajouteEnseignement(UE ue, int volumeCM, int volumeTD, int volumeTP) {
-        // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        servicePrevus.add(new ServicePrevu(this ,ue, volumeCM, volumeTD, volumeTP));
+    }
+    public boolean enSousService() {
+        return heuresPrevues() < 192;
+    }
+    public void plannifierIntervention(Intervention i) {
+        if(i.getIntervenant()!=this){
+            throw new IllegalArgumentException("Cette intervention est faite par un autre enseignant !");
+
+        }
+        if(i.getDuree()> resteAPlanifier(i.getMatiere(),i.getType())){
+            throw new IllegalArgumentException("Cette intervention dépasse le volume d'heures prévu pour cette matière !");
+        }
+        interventionsPlannifiees.add(i);
+    }
+    public int resteAPlanifier(UE ue, TypeIntervention type) {
+        int prevu = 0;
+        for (ServicePrevu s : servicePrevus) {
+            if (s.getUe() == ue) {
+                if (type == TypeIntervention.CM) {
+                    prevu += s.getVolumeCM();
+                } else if (type == TypeIntervention.TD) {
+                    prevu += s.getVolumeTD();
+                } else {
+                    prevu += s.getVolumeTP();
+                }
+            }
+        }
+
+        int p= 0;
+        for (Intervention i : interventionsPlannifiees) {
+            if (i.getMatiere() == ue && i.getType() == type && !i.isAnnulee()) {
+                p += i.getDuree();
+            }
+        }
+        return prevu - p;
     }
 
 }
